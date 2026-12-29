@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#162b36">
+  <title>Altair — Симулятор квадрокоптера</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23112b36'/%3E%3Cpath d='M4 26L16 4L28 26L16 18Z' fill='%23cefb58'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="altair.js"></script>
+</head>
+<body>
+<svg aria-hidden="true" id="symbols" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="muted" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 10l5 5m-5 0 5-5"/></symbol>
+  <symbol id="volume" viewBox="0 0 24 24"><path d="M2 9h4l5-4v14l-5-4H2zM15 8.5a5 5 0 0 1 0 7m3-10a9 9 0 0 1 0 13"/></symbol>
+  <symbol id="expand" viewBox="0 0 24 24"><path d="M4 9V4h5M4 15v5h5m6 0h5v-5M15 4h5v5"/></symbol>
+  <symbol id="shrink" viewBox="0 0 24 24"><path d="M4 9h5V4m-5 11h5v5m6 0v-5h5M15 4v5h5"/></symbol>
+  <symbol id="pause" viewBox="0 0 24 24"><path d="M8.5 5.5v13m7-13v13" stroke-width="3.6"/></symbol>
+  <symbol id="play" viewBox="0 0 24 24"><path d="M6 4v16l13-8Z" fill="currentColor"/></symbol>
+  <symbol id="reset" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2.8 7M3 4v7h7"/></symbol>
+  <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+  <symbol id="speed" viewBox="0 0 24 24"><path d="M3 18a10 10 0 1 1 18 0H3ZM12 14l5-6"/><path d="M12 5v2M5 10l1.5 1"/><circle cx="12" cy="14" r="1" fill="currentColor"/></symbol>
+  <symbol id="alt" viewBox="0 0 24 24"><path d="M3 20h18M5.5 10 12 3.5l6.5 6.5M12 4v12"/></symbol>
+  <symbol id="home" viewBox="0 0 24 24"><path d="M2.5 11 12 3l9.5 8M5 9v11h5v-6h4v6h5V9"/></symbol>
+  <symbol id="mouse" viewBox="0 0 24 24"><rect x="5" y="1.8" width="14" height="20.4" rx="7"/><path d="M12 6v3"/></symbol>
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7"/></symbol>
+</svg>
+<main id="game">
+  <canvas id="scene" aria-label="Квадрокоптер над горным озером. Удерживайте левую кнопку мыши и ведите в сторону, чтобы повернуть."></canvas>
+  <div class="vignette"></div>
+  <header id="hud">
+    <div class="identity">
+      <svg class="logo" viewBox="0 0 48 48" aria-hidden="true">
+        <g transform="rotate(-12 24 24)" stroke-width="3.6">
+          <circle cx="11" cy="11" r="8.6"/><circle cx="37" cy="11" r="8.6"/>
+          <circle cx="11" cy="37" r="8.6"/><circle cx="37" cy="37" r="8.6"/>
+          <path d="M11 11l26 26M11 37l26-26" stroke-width="4.1"/>
+          <rect x="18" y="16.5" width="12" height="15" rx="4" stroke="none" fill="currentColor"/>
+        </g>
+      </svg>
+      <div><h1>ALTAIR</h1><div class="mode"><i></i>Свободный полёт</div></div>
+    </div>
+    <div id="course" role="img" aria-label="Курс 0 градусов">
+      <div id="tape"></div><i></i><div id="degrees">000°</div>
+    </div>
+    <nav>
+      <button id="sound" class="circle" aria-label="Включить звук" title="Включить звук"><svg><use href="#muted"/></svg></button>
+      <button id="expandBtn" class="circle" aria-label="На весь экран" title="На весь экран"><svg><use href="#expand"/></svg></button>
+      <button id="pauseBtn" class="circle" aria-label="Пауза" title="Пауза · Esc"><svg><use href="#pause"/></svg></button>
+    </nav>
+  </header>
+  <div id="notice" role="status"></div>
+  <section id="metrics" class="glass" aria-label="Телеметрия">
+    <div><svg><use href="#alt"/></svg>Высота <b id="height">10.0</b><span>м</span></div>
+    <div><svg><use href="#speed"/></svg>Скорость <b id="velocity">0.0</b><span>м/с</span></div>
+    <div><svg><use href="#home"/></svg>До старта <b id="dist">0</b><span>м</span></div>
+  </section>
+  <section id="controls" class="glass" aria-label="Управление">
+    <div><span class="keys"><kbd data-key="KeyW">W</kbd><kbd data-key="KeyA">A</kbd><kbd data-key="KeyS">S</kbd><kbd data-key="KeyD">D</kbd></span>Движение</div>
+    <div><kbd data-key="Space">Пробел</kbd>Вверх</div>
+    <div><kbd data-key="KeyZ">Z</kbd>Вниз</div>
+    <div id="mouseHint"><svg><use href="#mouse"/></svg>Поворот</div>
+  </section>
+  <button id="radar" title="Открыть карту · M" aria-label="Открыть карту"><canvas id="mini"></canvas></button>
+  <div id="touch">
+    <div id="stick" aria-label="Направление движения"><div></div></div>
+    <div id="lift">
+      <button data-key="Space" class="circle" aria-label="Вверх"><svg><use href="#arrow"/></svg></button>
+      <button data-key="KeyZ" class="circle" aria-label="Вниз"><svg><use href="#arrow"/></svg></button>
+    </div>
+  </div>
+</main>
+<dialog id="menu">
+ <section id="pausePane">
+  <h2>Пауза</h2>
+  <p id="timer">Время полёта <b>00:00</b></p>
+  <div class="guide">
+   <div><span>Движение</span><strong>W A S D</strong></div>
+   <div><span>Вверх / вниз</span><strong>Пробел / Z</strong></div>
+   <div><span>Поворот</span><strong>Q / E</strong></div>
+   <div><span>Карта</span><strong>M</strong></div>
+   <div><span>Вернуться на старт</span><strong>R</strong></div>
+  </div>
+  <p class="tip">Зажмите левую кнопку мыши и ведите в сторону или проведите двумя пальцами по тачпаду. Движение вверх и вниз меняет наклон камеры.</p>
+  <p class="mobiletip">Левый джойстик задаёт направление полёта. Кнопки справа меняют высоту. Ведите по экрану, чтобы повернуть дрон.</p>
+  <button class="primary" id="resume"><svg><use href="#play"/></svg>Продолжить</button>
+  <button class="secondary" id="restart"><svg><use href="#reset"/></svg>Вернуться на старт</button>
+ </section>
+ <section id="mapPane">
+   <h2>Карта полёта</h2>
+   <canvas id="fullMap" aria-label="Карта полётной зоны"></canvas>
+   <p><svg><use href="#home"/></svg>До старта <b id="mapDist">0 м</b></p>
+   <button id="return" class="primary">Продолжить полёт</button>
+ </section>
+ <button id="closeBtn" class="circle" aria-label="Закрыть"><svg><use href="#close"/></svg></button>
+</dialog>
+<div id="load">Подготовка к полёту…</div>
+</body>
+</html>
